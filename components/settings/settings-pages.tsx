@@ -71,7 +71,7 @@ const descriptions: Record<SettingsPageKey, string> = {
   'numbering-settings': 'Review document-number rules shared with Organization settings.',
   integrations: 'Review configured demo channels and internal module connections.',
   'data-import': 'Back up the local JSON database or import master-data rows from a validated CSV file.',
-  'reset-demo-data': 'Restore the seeded demo workspace after confirming the destructive action.',
+  'reset-demo-data': 'Add sample data without removing existing records or restore the seeded demo workspace.',
 }
 
 const selectClassName =
@@ -972,12 +972,32 @@ function ResetDemoData() {
   const router = useRouter()
   const canView = usePermission('settings.reset-demo-data.view')
   const canReset = usePermission('settings.reset-demo-data.delete') && user?.roleId === 'role_super_admin'
+  const mergeDemoData = useDb((state) => state.mergeDemoData)
   const data = useDb((state) => state.data)
   const [confirmation, setConfirmation] = useState('')
   const recordCount = useMemo(
     () => Object.values(data).reduce((total, records) => total + records.length, 0),
     [data],
   )
+
+  function loadSampleData() {
+    if (!canReset || !user) {
+      toast.error('Only the Super Administrator can load demo sample data.')
+      return
+    }
+    const added = mergeDemoData()
+    if (added === 0) {
+      toast.info('The sample records are already loaded.')
+      return
+    }
+    useDb.getState().logAudit({
+      entity: 'system',
+      recordId: 'demo-sample-data',
+      action: 'create',
+      actor: user.name,
+    })
+    toast.success(`${added} sample records added. Your existing records were kept; saving locally...`)
+  }
 
   async function reset() {
     if (!canReset) {
@@ -1048,6 +1068,28 @@ function ResetDemoData() {
           ) : (
             <p className="text-sm text-muted-foreground">Only the Super Administrator can reset the complete demo workspace.</p>
           )}
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Bangladesh sample data</CardTitle>
+          <CardDescription>
+            Add linked customer, sales, booking, fleet, accounting, procurement, HR and operations examples. Existing records are preserved.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {canReset ? (
+            <Button variant="outline" onClick={loadSampleData}>
+              <FileInputIcon data-icon="inline-start" />Load sample data
+            </Button>
+          ) : (
+            <p className="text-sm text-muted-foreground">Only the Super Administrator can load demo sample data.</p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Badge variant="outline"><RotateCcwIcon data-icon="inline-start" />Seeded company and branch records</Badge>
+            <Badge variant="outline"><CheckCircle2Icon data-icon="inline-start" />Sales, bookings and delivery workflows</Badge>
+            <Badge variant="outline"><GlobeIcon data-icon="inline-start" />Bangladesh locations and BDT amounts</Badge>
+          </div>
         </CardContent>
       </Card>
       <Card>

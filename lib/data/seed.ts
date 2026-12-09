@@ -1,4 +1,5 @@
 import Decimal from 'decimal.js'
+import { createBangladeshDemoRecords } from './demo-records'
 import type {
   ApprovalMatrixRule,
   ApprovalWorkflowType,
@@ -510,6 +511,7 @@ export function buildSeed() {
     expenses: [] as Expense[],
     expenseSettlements: [] as ExpenseSettlement[],
     expenseAllocations: [] as ExpenseAllocation[],
+    ...createBangladeshDemoRecords(),
   }
   return {
     data: structuredClone(data),
